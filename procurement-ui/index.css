@@ -1,0 +1,118 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+html{
+    overflow: hidden;
+}
+body {
+    background-color: whitesmoke;
+    color: rgb(71, 69, 69);
+    height: 100vh;
+}
+
+.sidebar{
+    display: flex;
+    flex-direction: column;
+    /* background-color: lightblue; */
+    padding: 3%;
+    padding-bottom: 0;
+    align-items: center;
+    height: 100%;
+    border-right: 2px solid #524d4d;
+}
+
+.sidebar > .logo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    width: 80%;
+    min-height: 16vh;
+    border-bottom: 2px solid grey;
+}
+
+.sidebar > .logo h1 {
+    font-size: 3.5rem;
+    color: blue;
+    font-weight: bold;
+}
+
+.sidebar > .logo p {
+    font-size: 1.2rem;
+    text-transform: capitalize;
+}
+.navbar {
+    position: relative;
+    top: 15%;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+}
+
+.navbar button{
+    border: none;
+    background-color: transparent;
+    font-size: 1.4rem;
+    margin-top: 2%;
+    display: block;
+    cursor: pointer; 
+    width: 80%;
+    color: blue;
+    margin-bottom: 24px;
+    position: relative;
+    padding-bottom: 8px;
+}
+
+.navbar button::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 5%;
+    height: 2px;
+    background-color: #101010;
+}
+
+.main-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* background-color: lightgreen; */
+}
+.conteiner {
+    display: grid;
+    grid-template-columns: 1fr 4fr;
+    border: 2px solid grey;
+    gap: 10px;
+    place-content: center;
+    min-height: 99.8vh;
+}
+
+.conteiner > * {
+    min-height: 99.6vh;
+}
+
+footer {
+    background-color: rgb(26, 26, 129);
+    height: 16vh;
+    width: calc(100% + 6%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-top: auto;
+    margin-bottom: 0;
+    color: white;
+}
+
+footer > * {
+    line-height: 1.6;
+    letter-spacing: 1px;
+}
+
+  
+
