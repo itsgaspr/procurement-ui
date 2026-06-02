@@ -561,3 +561,146 @@ footer>* {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* ——— Armazém (Dashboard 4.5) ——— */
+.painel-armazem {
+    background-color: rgb(243, 239, 239);
+    height: 70vh;
+    width: 85%;
+    min-width: 520px;
+    max-width: 960px;
+    padding: 15px 20px;
+    border-radius: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    box-sizing: border-box;
+    border: 2px solid #524d4d;
+    overflow-y: auto;
+}
+
+.painel-armazem-cabecalho {
+    background-color: rgb(243, 239, 239);
+}
+
+.painel-armazem .form-titulo {
+    text-align: center;
+}
+
+.secao-armazem {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #ccc;
+}
+
+.secao-armazem-titulo {
+    font-size: 1.05rem;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #333;
+}
+
+.secao-icone {
+    font-size: 1.1rem;
+}
+
+.lista-alertas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.alerta-item {
+    background-color: #fff;
+    border: 1px solid #c44;
+    border-left: 4px solid #c00;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    color: #522;
+}
+
+.armazem-vazio {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #666;
+    font-style: italic;
+}
+
+.tabela-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #524d4d;
+    background-color: #fff;
+}
+
+.tabela-armazem {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.tabela-armazem th,
+.tabela-armazem td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.tabela-armazem th {
+    background-color: rgb(243, 239, 239);
+    font-weight: 600;
+    color: #333;
+    position: sticky;
+    top: 0;
+}
+
+.tabela-armazem tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tabela-armazem tbody tr:hover {
+    background-color: #fafafa;
+}
+
+.stock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    font-size: 0.88rem;
+}
+
+.stock-critico {
+    color: #b00;
+    font-weight: 600;
+}
+
+.stock-alto {
+    color: #a60;
+    font-weight: 600;
+}
+
+.stock-ok {
+    color: #282;
+}
+
+.tx-entrada {
+    color: #282;
+    font-weight: 600;
+}
+
+.tx-saida {
+    color: #b55;
+    font-weight: 600;
+}

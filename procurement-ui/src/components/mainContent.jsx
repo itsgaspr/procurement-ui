@@ -2,7 +2,7 @@ import AddQuotation from "../pages/AddQuotation";
 import CompareQuotation from "../pages/CompareQoutations";
 import ListOrders from "../pages/ListOrders";
 import NewOrder from "../pages/NewOrder";
-import DasboardAndAlerts from "../pages/DashboardAlerts";
+import DashboardAlerts from "../pages/DashboardAlerts";
 
 export default function MainContent({ page }) {
     return (
@@ -12,7 +12,7 @@ export default function MainContent({ page }) {
             {page === "compare-quotation" && <CompareQuotation />}
             {page === "list-orders" && <ListOrders />}
             {page === "alerts-dashb" && <AddQuotation />}
-            {page === "warehouse" && <DasboardAndAlerts/>}
+            {page === "warehouse" && <DashboardAlerts />}
 
         </div>
     );
