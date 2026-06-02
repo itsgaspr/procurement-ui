@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { apiUrl } from "../config/api";
 
 
 export default function NewOrder() {
@@ -124,7 +125,7 @@ export default function NewOrder() {
             setMensagem("");
             setTipoMensagem("");
             setLoading(true);
-            const resposta = await fetch("http://localhost:3001/procurement/orders", {
+            const resposta = await fetch(apiUrl("/procurement/orders"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body),
@@ -145,12 +146,14 @@ export default function NewOrder() {
     return (
         <div className="form">
 
-            {/* Título fixo no topo */}
-            <h1 className="form-titulo">
-                Nova Requisição de Compra
-            </h1>
-
-            {mensagem !== "" && <p className={tipoMensagem}>{mensagem}</p>}
+            <div className="form-cabecalho-fixo">
+                <h1 className="form-titulo">
+                    Nova Requisição de Compra
+                </h1>
+                {mensagem !== "" && (
+                    <p className={`form-mensagem ${tipoMensagem}`}>{mensagem}</p>
+                )}
+            </div>
 
             {/* Cabeçalho do formulário */}
             <div className="campo">

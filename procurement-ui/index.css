@@ -120,8 +120,10 @@ footer>* {
 
 .form {
     background-color: rgb(243, 239, 239);
-    height: 60vh;
-    width: 60%;
+    height: 70vh;
+    width: 62%;
+    min-width: 420px;
+    max-width: 720px;
     padding: 15px;
     border-radius: 30px;
     display: flex;
@@ -133,32 +135,45 @@ footer>* {
     overflow-y: auto;
 }
 
-/* Título fixo no topo ao fazer scroll */
-.form-titulo {
-    text-align: center;
+/* Título + mensagem fixos no topo ao fazer scroll */
+.form-cabecalho-fixo {
     position: sticky;
     top: 0;
-    background-color: rgb(243, 239, 239);
-    width: 100%;
-    padding: 10px 0;
     z-index: 10;
+    width: 100%;
+    background-color: rgb(243, 239, 239);
+    padding-bottom: 6px;
+}
+
+.form-titulo {
+    text-align: center;
+    width: 100%;
+    padding: 10px 0 4px;
     margin: 0;
+}
+
+.form-mensagem {
+    font-size: 0.95rem;
+    width: 100%;
+    margin: 0;
+    padding: 4px 12px 8px;
+    text-align: center;
 }
 
 .erro, .sucesso {
     font-size: 0.95rem;
-    width: auto;
-    margin: 0;
-    text-align: center;
 }
 
-.sucesso {
+.form-mensagem.erro,
+.erro.form-mensagem {
+    color: red;
+}
+
+.form-mensagem.sucesso,
+.sucesso.form-mensagem {
     color: green;
 }
 
-.erro {
-    color: red;
-}
 
 /* Campos do cabeçalho: label à esquerda, input à direita */
 .campo {
@@ -351,6 +366,198 @@ footer>* {
 }
 
 .btn-submeter:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ——— Cotação (AddQuotation) ——— */
+.form-subtitulo {
+    font-size: 1rem;
+    font-weight: normal;
+    color: #524d4d;
+}
+
+.info-carga {
+    font-size: 0.95rem;
+    color: #666;
+    width: 80%;
+    text-align: center;
+    margin: 0;
+}
+
+.secao-form {
+    width: 80%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid #ccc;
+}
+
+.secao-form-titulo {
+    font-size: 1.05rem;
+    margin: 0.5rem 0 0;
+    color: #333;
+}
+
+.campo-fornecedor {
+    align-items: flex-start;
+}
+
+.input-com-sugestao {
+    width: 55%;
+    position: relative;
+}
+
+.input-com-sugestao input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #524d4d;
+    padding: 6px 0;
+    font-family: inherit;
+    font-size: 1rem;
+    outline: none;
+}
+
+.lista-sugestoes {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    background: #fff;
+    border: 1px solid #524d4d;
+    border-radius: 8px;
+    max-height: 160px;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.lista-sugestoes li button {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: #333;
+}
+
+.lista-sugestoes li button:hover {
+    background-color: #f0f0f0;
+}
+
+.item-card-cotacao .item-nome {
+    flex-wrap: wrap;
+}
+
+.item-qtd-label {
+    font-size: 0.9rem;
+    color: #666;
+    white-space: nowrap;
+}
+
+.item-iva-badge {
+    font-size: 0.85rem;
+    color: #524d4d;
+    padding: 2px 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.secao-upload {
+    border-top: none;
+}
+
+.upload-ajuda {
+    font-size: 0.85rem;
+    color: #666;
+    margin: 0;
+}
+
+.upload-zona {
+    border: 2px dashed #524d4d;
+    border-radius: 12px;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    background-color: #fff;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.upload-zona--activa {
+    border-color: blue;
+    background-color: #f0f4ff;
+}
+
+.upload-zona--com-ficheiro {
+    border-style: solid;
+    background-color: #f8fff8;
+}
+
+.upload-input-oculto {
+    display: none;
+}
+
+.upload-texto {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #524d4d;
+}
+
+.upload-ficheiro-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.upload-icone {
+    color: green;
+    font-weight: bold;
+}
+
+.upload-nome {
+    font-weight: 600;
+    word-break: break-all;
+}
+
+.upload-tamanho {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.upload-remover {
+    background: transparent;
+    border: 1px solid #b00;
+    color: #b00;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.upload-remover:hover {
+    background-color: #fff0f0;
+}
+
+.btn-cancelar {
+    background: transparent;
+    border: 1px solid #b00;
+    color: #b00;
+    border-radius: 8px;
+    padding: 8px 18px;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.btn-cancelar:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
