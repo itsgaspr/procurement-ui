@@ -704,3 +704,159 @@ footer>* {
     color: #b55;
     font-weight: 600;
 }
+
+/* ——— Comparação de Cotações (4.3) ——— */
+
+.item-comparacao {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 12px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.item-comparacao:last-child {
+    border-bottom: none;
+}
+
+.item-comparacao-titulo {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #333;
+    margin: 0 0 8px 0;
+    padding: 8px 0;
+}
+
+.comparacao-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+}
+
+.card-cotacao {
+    border: 1px solid #524d4d;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.card-cotacao.seleccionada {
+    border-color: blue;
+    border-width: 2px;
+    background-color: #f0f4ff;
+    box-shadow: 0 0 8px rgba(0, 0, 255, 0.15);
+}
+
+.card-cabecalho {
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 8px;
+}
+
+.fornecedor-nome {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.card-detalhes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.detalhe-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    gap: 8px;
+}
+
+.detalhe-label {
+    font-weight: 500;
+    color: #666;
+    flex-shrink: 0;
+}
+
+.detalhe-valor {
+    font-size: 0.85rem;
+    color: #333;
+    text-align: right;
+    flex: 1;
+}
+
+.detalhe-destaque {
+    font-weight: 600;
+    color: #1a1a81;
+    font-size: 0.95rem;
+}
+
+.card-pdf {
+    border-top: 1px solid #e0e0e0;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.pdf-icone {
+    font-size: 1.2rem;
+}
+
+.pdf-botoes {
+    display: flex;
+    gap: 4px;
+}
+
+.btn-pdf {
+    background: transparent;
+    border: 1px solid #524d4d;
+    border-radius: 6px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: #333;
+    transition: background-color 0.15s;
+}
+
+.btn-pdf:hover {
+    background-color: #f5f5f5;
+}
+
+.btn-seleccionar {
+    background: transparent;
+    border: 2px solid #524d4d;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #333;
+    transition: all 0.2s;
+    width: 100%;
+}
+
+.btn-seleccionar:hover {
+    background-color: #f0f0f0;
+}
+
+.btn-seleccionar.seleccionado {
+    background-color: blue;
+    color: white;
+    border-color: blue;
+}
+
+.btn-seleccionar.seleccionado:hover {
+    background-color: #0000cc;
+}
