@@ -545,6 +545,180 @@ app.post('/warehouse/transactions', async (req, res) => {
   }
 });
 
+// GET /procurement/orders/:id/quotations
+app.get('/procurement/orders/:id/quotations', async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const orderResult = await pool.query(
+      `SELECT id, numero, status FROM purchase_order WHERE id = $1`,
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ message: 'Ordem de compra não encontrada.' });
+    }
+
+    const result = await pool.query(
+      `SELECT
+        poi.id                        AS order_item_id,
+        poi.descricao                 AS item_descricao,
+        poi.quantidade                AS item_quantidade,
+        poi.codigo_item,
+
+        pq.id                         AS cotacao_id,
+        pq.status                     AS cotacao_status,
+        pq.prazo_entrega_dias,
+        pq.condicoes_pagamento,
+        pq.moeda,
+        pq.file_url,
+        pq.file_name,
+        pq.file_mime_type,
+
+        s.id                          AS fornecedor_id,
+        s.nome                        AS fornecedor_nome,
+
+        pqi.id                        AS cotacao_item_id,
+        pqi.preco_unitario,
+        pqi.total_linha,
+        pqi.iva_aplicado,
+        pqi.iva_percentagem,
+        pqi.selecionado
+
+      FROM purchase_order_item poi
+      LEFT JOIN procurement_quotation_item pqi
+        ON pqi.ordem_item_id = poi.id
+      LEFT JOIN procurement_quotation pq
+        ON pq.id = pqi.cotacao_id AND pq.ordem_id = $1
+      LEFT JOIN supplier s
+        ON s.id = pq.fornecedor_id
+      WHERE poi.ordem_id = $1
+      ORDER BY poi.id, pq.fornecedor_id`,
+      [id]
+    );
+
+    const itemsMap = new Map();
+
+    for (const row of result.rows) {
+      if (!itemsMap.has(row.order_item_id)) {
+        itemsMap.set(row.order_item_id, {
+          orderItemId:   row.order_item_id,
+          codigoItem:    row.codigo_item,
+          descricao:     row.item_descricao,
+          quantidade:    row.item_quantidade,
+          cotacoes:      [],
+        });
+      }
+
+      if (!row.cotacao_id) continue;
+
+      const item = itemsMap.get(row.order_item_id);
+
+      item.cotacoes.push({
+        cotacaoId:          row.cotacao_id,
+        cotacaoItemId:      row.cotacao_item_id,
+        status:             row.cotacao_status,
+        fornecedor: {
+          id:   row.fornecedor_id,
+          nome: row.fornecedor_nome,
+        },
+        precoUnitario:      row.preco_unitario,
+        totalLinha:         row.total_linha,
+        ivaAplicado:        row.iva_aplicado,
+        ivaPercentagem:     row.iva_percentagem,
+        prazoEntregaDias:   row.prazo_entrega_dias,
+        condicoesPagamento: row.condicoes_pagamento,
+        moeda:              row.moeda,
+        selecionado:        row.selecionado,
+        arquivo: row.file_url ? {
+          url:      row.file_url,
+          nome:     row.file_name,
+          mimeType: row.file_mime_type,
+        } : null,
+      });
+    }
+
+    return res.status(200).json({
+      ordem: orderResult.rows[0],
+      items: Array.from(itemsMap.values()),
+    });
+
+  } catch (err) {
+    console.error('[GET /procurement/orders/:id/quotations]', err);
+    return res.status(500).json({ message: 'Erro interno do servidor.' });
+  }
+});
+
+
+// PUT /procurement/orders/:id/quotations/select
+app.put('/procurement/orders/:id/quotations/select', async (req, res) => {
+  const { id } = req.params;
+  const { selections } = req.body;
+
+  if (!Array.isArray(selections) || selections.length === 0) {
+    return res.status(400).json({ message: 'O campo "selections" é obrigatório e deve ser um array.' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const orderResult = await client.query(
+      `SELECT id FROM purchase_order WHERE id = $1`,
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'Ordem de compra não encontrada.' });
+    }
+
+    for (const sel of selections) {
+      const { orderItemId, quotationId, quotationItemId } = sel;
+
+      if (!orderItemId || !quotationId || !quotationItemId) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({
+          message: 'Cada seleção deve conter orderItemId, quotationId e quotationItemId.',
+        });
+      }
+
+      await client.query(
+        `UPDATE procurement_quotation_item
+         SET selecionado = false
+         WHERE ordem_item_id = $1`,
+        [orderItemId]
+      );
+
+      await client.query(
+        `UPDATE procurement_quotation_item
+         SET selecionado = true
+         WHERE id = $1 AND cotacao_id = $2`,
+        [quotationItemId, quotationId]
+      );
+
+      await client.query(
+        `UPDATE purchase_order_item
+         SET cotacao_id = $1, cotacao_item_id = $2
+         WHERE id = $3 AND ordem_id = $4`,
+        [quotationId, quotationItemId, orderItemId, id]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    return res.status(200).json({ message: 'Seleção salva com sucesso.' });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('[PUT /procurement/orders/:id/quotations/select]', err);
+    return res.status(500).json({ message: 'Erro interno do servidor.' });
+  } finally {
+    client.release();
+  }
+});
+
 // =====================================================
 // ERROR HANDLING
 // =====================================================
