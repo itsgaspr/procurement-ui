@@ -9,7 +9,9 @@ function formatarMoeda(valor) {
 }
 
 export default function CompareQuotations() {
+    // Array de cotações: [{ id, fornecedor_id, prazo_entrega_dias, items: [...] }]
     const [cotacoes, setCotacoes] = useState([]);
+    // { [ordem_item_id]: { cotacaoId, cotacaoItemId } }
     const [seleccoes, setSeleccoes] = useState({});
     const [loading, setLoading] = useState(true);
     const [mensagem, setMensagem] = useState("");
@@ -18,47 +20,46 @@ export default function CompareQuotations() {
     function mostrarMensagem(texto, tipo) {
         setMensagem(texto);
         setTipoMensagem(tipo);
-        setTimeout(() => {
-            setMensagem("");
-            setTipoMensagem("");
-        }, 4000);
+        setTimeout(() => { setMensagem(""); setTipoMensagem(""); }, 4000);
+    }
+
+    function extrairOrdenId() {
+        const partes = window.location.pathname.split("/").filter(p => p);
+        const idx = partes.indexOf("orders");
+        return idx >= 0 && idx < partes.length - 1 ? partes[idx + 1] : "1";
     }
 
     useEffect(() => {
         async function carregar() {
             try {
                 setLoading(true);
-                
-                // Extrai ID da ordem da URL
-                const pathname = window.location.pathname;
-                const partes = pathname.split("/").filter(p => p);
-                const indiceOrders = partes.indexOf("orders");
-                const ordenId = indiceOrders >= 0 && indiceOrders < partes.length - 1 
-                    ? partes[indiceOrders + 1] 
-                    : "1"; // Default para testes
-
+                const ordenId = extrairOrdenId();
                 console.log("A buscar cotações da ordem:", ordenId);
 
                 const res = await fetch(apiUrl(`/procurement/orders/${ordenId}/quotations`));
-
                 if (!res.ok) {
-                    console.error("Erro na resposta:", res.status);
                     mostrarMensagem("Falha ao carregar cotações.", "erro");
                     return;
                 }
 
-                const dados = await res.json();
+                const dados = await res.json(); // array de cotações
                 console.log("Cotações carregadas:", dados);
-
                 setCotacoes(dados);
 
-                // Inicializa seleções vazias
+                // Inicializa selecções — pré-selecciona se já houver selecionado = true
                 const inicialSeleccoes = {};
-                if (dados.length > 0 && dados[0].items) {
-                    dados[0].items.forEach((item) => {
-                        inicialSeleccoes[item.ordem_item_id] = null;
+                dados.forEach((cotacao) => {
+                    cotacao.items.forEach((item) => {
+                        if (!inicialSeleccoes[item.ordem_item_id] && item.selecionado) {
+                            inicialSeleccoes[item.ordem_item_id] = {
+                                cotacaoId: cotacao.id,
+                                cotacaoItemId: item.id,
+                            };
+                        } else if (inicialSeleccoes[item.ordem_item_id] === undefined) {
+                            inicialSeleccoes[item.ordem_item_id] = null;
+                        }
                     });
-                }
+                });
                 setSeleccoes(inicialSeleccoes);
             } catch (erro) {
                 console.error("Erro ao carregar:", erro);
@@ -67,23 +68,16 @@ export default function CompareQuotations() {
                 setLoading(false);
             }
         }
-
         carregar();
     }, []);
 
-    function seleccionarCotacao(ordemItemId, cotacaoId) {
-        setSeleccoes({
-            ...seleccoes,
-            [ordemItemId]: cotacaoId,
-        });
+    function seleccionarCotacao(ordemItemId, cotacaoId, cotacaoItemId) {
+        setSeleccoes({ ...seleccoes, [ordemItemId]: { cotacaoId, cotacaoItemId } });
     }
 
-    // Agrupa items por ordem_item_id
-    function obterItemsAgrupadosPorOrdemItem() {
-        if (cotacoes.length === 0) return new Map();
-
+    // Agrupa por ordem_item_id → { [id]: [{ ...item, cotacaoId, prazo_entrega_dias, condicoes_pagamento, fornecedor_id }] }
+    function obterGrupos() {
         const grupos = new Map();
-
         cotacoes.forEach((cotacao) => {
             cotacao.items.forEach((item) => {
                 if (!grupos.has(item.ordem_item_id)) {
@@ -91,70 +85,52 @@ export default function CompareQuotations() {
                 }
                 grupos.get(item.ordem_item_id).push({
                     ...item,
-                    fornecedor_id: cotacao.fornecedor_id,
-                    prazo_entrega_dias: cotacao.prazo_entrega_dias,
-                    condicoes_pagamento: cotacao.condicoes_pagamento,
-                    cotacao_id: cotacao.id,
+                    cotacaoId:            cotacao.id,
+                    prazo_entrega_dias:   cotacao.prazo_entrega_dias,
+                    condicoes_pagamento:  cotacao.condicoes_pagamento,
+                    fornecedor_id:        cotacao.fornecedor_id,
                 });
             });
         });
-
         return grupos;
     }
 
     function calcularTotal(item) {
         const preco = Number(item.preco_unitario) || 0;
-        const qtd = Number(item.quantidade) || 1;
-        const iva = item.iva_aplicado ? 1 + (Number(item.iva_percentagem) || 0) / 100 : 1;
+        const qtd   = Number(item.quantidade) || 1;
+        const iva   = item.iva_aplicado ? 1 + (Number(item.iva_percentagem) || 0) / 100 : 1;
         return preco * qtd * iva;
     }
 
     function calcularTotalGeral() {
         let total = 0;
-        const grupos = obterItemsAgrupadosPorOrdemItem();
-
-        grupos.forEach((items) => {
-            if (items.length > 0) {
-                const itemSelecionado = items.find(
-                    (it) => it.cotacao_id === seleccoes[items[0].ordem_item_id]
-                );
-                if (itemSelecionado) {
-                    total += calcularTotal(itemSelecionado);
-                }
+        obterGrupos().forEach((items, ordemItemId) => {
+            const sel = seleccoes[ordemItemId];
+            if (sel) {
+                const item = items.find(i => i.cotacaoId === sel.cotacaoId && i.id === sel.cotacaoItemId);
+                if (item) total += calcularTotal(item);
             }
         });
-
         return total;
     }
 
-    function salvarSeleccao() {
-        const todasSeleccionadas = Object.values(seleccoes).every(
-            (s) => s !== null
-        );
+    async function salvarSeleccao() {
+        const grupos = obterGrupos();
+        const todasSeleccionadas = Array.from(grupos.keys()).every(id => seleccoes[id] != null);
         if (!todasSeleccionadas) {
             mostrarMensagem("Selecciona uma cotação para cada item.", "erro");
             return;
         }
 
-        const selections = [];
-        Object.entries(seleccoes).forEach(([itemId, cotacaoId]) => {
-            if (cotacaoId !== null) {
-                selections.push({
-                    orderItemId: Number(itemId),
-                    quotationId: cotacaoId,
-                });
-            }
-        });
+        const selections = Object.entries(seleccoes).map(([itemId, sel]) => ({
+            orderItemId:     Number(itemId),
+            quotationId:     sel.cotacaoId,
+            quotationItemId: sel.cotacaoItemId,
+        }));
 
-        console.log("Seleção guardada:", selections);
-        mostrarMensagem("✓ Seleção guardada com sucesso!", "sucesso");
-
-        // TODO: Quando o backend implementar PUT /procurement/orders/:id/quotations/select
-        // descomentar o código abaixo:
-        /*
         try {
             setLoading(true);
-            const ordenId = "1";
+            const ordenId = extrairOrdenId();
             const resposta = await fetch(
                 apiUrl(`/procurement/orders/${ordenId}/quotations/select`),
                 {
@@ -165,20 +141,21 @@ export default function CompareQuotations() {
             );
 
             if (resposta.ok) {
-                mostrarMensagem("Salvo no backend!", "sucesso");
+                mostrarMensagem("✓ Seleção guardada com sucesso!", "sucesso");
+            } else {
+                const erro = await resposta.json();
+                // mostrarMensagem(erro.message || "Erro ao guardar.", "erro");
             }
+        } catch (err) {
+            console.error("Erro ao salvar:", err);
+            mostrarMensagem("Sem ligação à internet.", "erro");
         } finally {
             setLoading(false);
         }
-        */
     }
 
     if (loading) {
-        return (
-            <div className="form">
-                <p className="info-carga">A carregar cotações...</p>
-            </div>
-        );
+        return <div className="form"><p className="info-carga">A carregar cotações...</p></div>;
     }
 
     if (cotacoes.length === 0) {
@@ -192,9 +169,8 @@ export default function CompareQuotations() {
         );
     }
 
-    const gruposItems = obterItemsAgrupadosPorOrdemItem();
-    const primeiroItem = Array.from(gruposItems.values())[0][0];
-    const numeroPO = primeiroItem?.ordem_id || "???";
+    const grupos = obterGrupos();
+    const numeroPO = cotacoes[0]?.ordem_id || "???";
 
     return (
         <div className="form">
@@ -205,112 +181,92 @@ export default function CompareQuotations() {
                 )}
             </div>
 
-            {/* Tabela de comparação por item */}
             <div className="secao-itens">
-                {Array.from(gruposItems.entries()).map(([ordemItemId, items], idx) => {
-                    if (items.length === 0) return null;
+                {Array.from(grupos.entries()).map(([ordemItemId, items], idx) => (
+                    <div key={ordemItemId} className="item-comparacao">
+                        <h3 className="item-comparacao-titulo">
+                            Item {idx + 1}: {items[0].descricao} ({items[0].quantidade} un.)
+                        </h3>
 
-                    return (
-                        <div key={ordemItemId} className="item-comparacao">
-                            <h3 className="item-comparacao-titulo">
-                                Item {idx + 1}: {items[0].descricao} ({items[0].quantidade} un.)
-                            </h3>
+                        <div className="comparacao-grid">
+                            {items.map((item, cidx) => {
+                                const sel = seleccoes[ordemItemId];
+                                const isSeleccionada = sel?.cotacaoId === item.cotacaoId && sel?.cotacaoItemId === item.id;
+                                const totalItem = calcularTotal(item);
 
-                            <div className="comparacao-grid">
-                                {items.map((item, cidx) => {
-                                    const isSeleccionada = seleccoes[ordemItemId] === item.cotacao_id;
-                                    const totalItem = calcularTotal(item);
-
-                                    return (
-                                        <div
-                                            key={`${ordemItemId}-${cidx}`}
-                                            className={`card-cotacao ${
-                                                isSeleccionada ? "seleccionada" : ""
-                                            }`}
-                                        >
-                                            <div className="card-cabecalho">
-                                                <h4 className="fornecedor-nome">
-                                                    Fornecedor {String.fromCharCode(65 + cidx)}
-                                                </h4>
-                                            </div>
-
-                                            <div className="card-detalhes">
-                                                <div className="detalhe-linha">
-                                                    <span className="detalhe-label">
-                                                        Preço unit:
-                                                    </span>
-                                                    <span className="detalhe-valor">
-                                                        {formatarMoeda(item.preco_unitario)}
-                                                    </span>
-                                                </div>
-
-                                                <div className="detalhe-linha">
-                                                    <span className="detalhe-label">
-                                                        Total:
-                                                    </span>
-                                                    <span className="detalhe-valor detalhe-destaque">
-                                                        {formatarMoeda(totalItem)}
-                                                    </span>
-                                                </div>
-
-                                                <div className="detalhe-linha">
-                                                    <span className="detalhe-label">
-                                                        Entrega:
-                                                    </span>
-                                                    <span className="detalhe-valor">
-                                                        {item.prazo_entrega_dias || "—"} dias
-                                                    </span>
-                                                </div>
-
-                                                <div className="detalhe-linha">
-                                                    <span className="detalhe-label">
-                                                        Termos:
-                                                    </span>
-                                                    <span className="detalhe-valor">
-                                                        {item.condicoes_pagamento || "—"}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {/* PDF/Imagem */}
-                                            <div className="card-pdf">
-                                                <span className="pdf-icone">📄</span>
-                                                <div className="pdf-botoes">
-                                                    <button className="btn-pdf">
-                                                        Ver
-                                                    </button>
-                                                    <button className="btn-pdf">
-                                                        Baixar
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            {/* Botão de seleção */}
-                                            <button
-                                                className={`btn-seleccionar ${
-                                                    isSeleccionada ? "seleccionado" : ""
-                                                }`}
-                                                onClick={() =>
-                                                    seleccionarCotacao(ordemItemId, item.cotacao_id)
-                                                }
-                                            >
-                                                {isSeleccionada ? "✓ SELECIONADO" : "SELECIONAR"}
-                                            </button>
+                                return (
+                                    <div
+                                        key={item.id}
+                                        className={`card-cotacao ${isSeleccionada ? "seleccionada" : ""}`}
+                                    >
+                                        <div className="card-cabecalho">
+                                            <h4 className="fornecedor-nome">
+                                                Fornecedor {String.fromCharCode(65 + cidx)}
+                                            </h4>
                                         </div>
-                                    );
-                                })}
-                            </div>
+
+                                        <div className="card-detalhes">
+                                            <div className="detalhe-linha">
+                                                <span className="detalhe-label">Preço unit:</span>
+                                                <span className="detalhe-valor">{formatarMoeda(item.preco_unitario)}</span>
+                                            </div>
+                                            <div className="detalhe-linha">
+                                                <span className="detalhe-label">Total:</span>
+                                                <span className="detalhe-valor detalhe-destaque">{formatarMoeda(totalItem)}</span>
+                                            </div>
+                                            <div className="detalhe-linha">
+                                                <span className="detalhe-label">Entrega:</span>
+                                                <span className="detalhe-valor">{item.prazo_entrega_dias || "—"} dias</span>
+                                            </div>
+                                            <div className="detalhe-linha">
+                                                <span className="detalhe-label">Termos:</span>
+                                                <span className="detalhe-valor">{item.condicoes_pagamento || "—"}</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="card-pdf">
+                                            <span className="pdf-icone">📄</span>
+                                            <div className="pdf-botoes">
+                                                <button
+                                                    className="btn-pdf"
+                                                    disabled={!item.file_url}
+                                                    onClick={() => item.file_url && window.open(item.file_url, "_blank")}
+                                                >
+                                                    Ver
+                                                </button>
+                                                <button
+                                                    className="btn-pdf"
+                                                    disabled={!item.file_url}
+                                                    onClick={() => {
+                                                        if (item.file_url) {
+                                                            const a = document.createElement("a");
+                                                            a.href = item.file_url;
+                                                            a.download = item.file_name || "cotacao";
+                                                            a.click();
+                                                        }
+                                                    }}
+                                                >
+                                                    Baixar
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            className={`btn-seleccionar ${isSeleccionada ? "seleccionado" : ""}`}
+                                            onClick={() => seleccionarCotacao(ordemItemId, item.cotacaoId, item.id)}
+                                        >
+                                            {isSeleccionada ? "✓ SELECIONADO" : "SELECIONAR"}
+                                        </button>
+                                    </div>
+                                );
+                            })}
                         </div>
-                    );
-                })}
+                    </div>
+                ))}
             </div>
 
-            {/* Rodapé */}
             <div className="rodape">
-                <p>
-                    Total estimado:{" "}
-                    <strong>{formatarMoeda(calcularTotalGeral())}</strong>
-                </p>
+                <p>Total estimado: <strong>{formatarMoeda(calcularTotalGeral())}</strong></p>
                 <div className="botoes">
                     <button className="btn-rascunho">Voltar</button>
                     <button className="btn-submeter" onClick={salvarSeleccao} disabled={loading}>
