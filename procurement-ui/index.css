@@ -63,10 +63,15 @@ body {
     display: block;
     cursor: pointer;
     width: 80%;
-    color: blue;
+    color: #524d4d;
     margin-bottom: 24px;
     position: relative;
     padding-bottom: 8px;
+}
+
+.navbar button:hover{
+    color: blue;
+    transition: .3s ease-in-out;
 }
 
 .navbar button::after {
@@ -75,9 +80,9 @@ body {
     bottom: 0;
     left: 50%;
     transform: translateX(-50%);
-    width: 5%;
+    width: 20%;
     height: 2px;
-    background-color: #101010;
+    background-color: blue;
 }
 
 .main-content {
@@ -859,4 +864,153 @@ footer>* {
 
 .btn-seleccionar.seleccionado:hover {
     background-color: #0000cc;
+}
+
+/* ——— Listagem de Ordens (4.4) ——— */
+
+.secao-filtros {
+    width: 100%;
+    display: flex;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #ccc;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.campo.filtro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: auto;
+    flex: 0 1 auto;
+}
+
+.campo.filtro label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #666;
+}
+
+.campo.filtro select,
+.campo.filtro input[type="date"] {
+    padding: 6px 10px;
+    border: 1px solid #524d4d;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    min-width: 120px;
+    background: white;
+    cursor: pointer;
+}
+
+.campo.filtro input[type="date"] {
+    cursor: text;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-rascunho {
+    background-color: #f0f0f0;
+    color: #666;
+}
+
+.status-submetida {
+    background-color: #fff3cd;
+    color: #664d00;
+}
+
+.status-aguardando {
+    background-color: #fff3cd;
+    color: #664d00;
+}
+
+.status-aprovada {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.status-enviada {
+    background-color: #cfe2ff;
+    color: #084298;
+}
+
+.status-recebendo {
+    background-color: #e7d4f5;
+    color: #5a21b5;
+}
+
+.status-recebida {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.status-pago {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.status-fechada {
+    background-color: #d1e7dd;
+    color: #0f5132;
+}
+
+.status-cancelada {
+    background-color: #f8d7da;
+    color: #842029;
+}
+
+.status-desconhecido {
+    background-color: #e2e3e5;
+    color: #383d41;
+}
+
+.acoes-botoes {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-acao {
+    background: transparent;
+    border: 1px solid #524d4d;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: #333;
+    transition: background-color 0.15s;
+    white-space: nowrap;
+}
+
+.btn-acao:hover {
+    background-color: #f5f5f5;
+}
+
+.btn-ver {
+    border-color: blue;
+    color: blue;
+}
+
+.btn-ver:hover {
+    background-color: #f0f4ff;
+}
+
+.btn-menu {
+    padding: 4px 6px;
+}
+
+.tabela-info {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    color: #666;
+    text-align: right;
 }
