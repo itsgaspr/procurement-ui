@@ -1,98 +1,223 @@
 -- =====================================================
--- SEED DATA - DEV ENVIRONMENT
+-- PROCUREMENT & WAREHOUSE SCHEMA - DEV ENVIRONMENT
 -- =====================================================
 
--- Insert Suppliers
-INSERT INTO supplier (nome, nuit, telefone, morada, email, contato_principal, ativo) VALUES
-('Moz Auto Peças Lda', '400123456', '+258 84 123 4567', 'Av. Guerra Popular, 100, Maputo', 'contato@mozauto.mz', 'João Silva', true),
-('Pneus & Suspensão', '400234567', '+258 82 234 5678', 'Rua da Indústria, 50, Maputo', 'vendas@pneumaticos.mz', 'Maria Costa', true),
-('Combustíveis Premium', '400345678', '+258 87 345 6789', 'Zona Industrial, Matola', 'admin@combustivel.mz', 'Pedro Mabote', true),
-('Equipamentos Industriais', '400456789', '+258 84 456 7890', 'Porto de Maputo', 'export@industrial.mz', 'Manuel Neves', true),
-('Local Supplier (NUIT opt)', NULL, '+258 82 500 0000', 'Mercado Municipal, Inhambane', NULL, 'Zé da Loja', true);
+-- Departamentos
+CREATE TABLE departamento (
+  departamento_id SERIAL PRIMARY KEY,
+  nome VARCHAR(150) NOT NULL,
+  descricao TEXT,
+  ativo BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- Insert Warehouse Items
-INSERT INTO warehouse_item (codigo, nome, descricao, categoria, quantidade_minima, quantidade_maxima, unidade_medida, preco_unitario) VALUES
-('FIL-001', 'Filtro de Óleo', 'Filtro de óleo para motores diesel', 'Filtros', 20, 100, 'unidade', 150.00),
-('FIL-002', 'Filtro de Ar', 'Filtro de ar primário', 'Filtros', 15, 60, 'unidade', 145.00),
-('SPARK-01', 'Velas de Ignição', 'Kit com 8 velas de ignição', 'Componentes', 5, 30, 'unidade', 50.00),
-('COMB-100', 'Diesel 2D', 'Combustível diesel para frotas', 'Combustível', 1000, 5000, 'litro', 10.50),
-('OLEO-SAE40', 'Óleo Motor SAE 40', 'Óleo mineral SAE 40', 'Óleos', 50, 200, 'litro', 25.00),
-('CORREIA-001', 'Correia de Distribuição', 'Correia de distribuição padrão', 'Correias', 3, 15, 'unidade', 450.00),
-('BATERIA-12V', 'Bateria 12V 100Ah', 'Bateria automotiva padrão', 'Baterias', 5, 20, 'unidade', 800.00),
-('PASTILHA-FREIO', 'Pastilhas de Freio', 'Kit pastilhas dianteiras', 'Freios', 10, 40, 'unidade', 120.00);
+-- Fornecedores (Suppliers)
+CREATE TABLE supplier (
+  id SERIAL PRIMARY KEY,
+  nome VARCHAR(255) NOT NULL,
+  nuit VARCHAR(11),
+  telefone VARCHAR(20) NOT NULL,
+  morada VARCHAR(255) NOT NULL,
+  email VARCHAR(150),
+  contato_principal VARCHAR(100),
+  ativo BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- Insert Purchase Order (RASCUNHO)
-INSERT INTO purchase_order (numero, departamento_id, status, data_entrega_esperada, observacoes, valor_total) VALUES
-('PO-2026-0001', 1, 'RASCUNHO', '2026-06-15', 'Requisição para manutenção periódica', 0);
+-- Órdenes de Compra (Purchase Orders)
+CREATE TABLE purchase_order (
+  id SERIAL PRIMARY KEY,
+  numero VARCHAR(50) UNIQUE NOT NULL,
+  departamento_id INT,
+  status VARCHAR(50) DEFAULT 'RASCUNHO',
+  requisitante_id INT DEFAULT 1,
+  data_requisicao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  data_entrega_esperada DATE,
+  observacoes TEXT,
+  fornecedor_id INT,
+  fornecedores_ids JSON,
+  valor_total DECIMAL(12,2) DEFAULT 0,
+  moeda VARCHAR(3) DEFAULT 'MZN',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (departamento_id) REFERENCES departamento(departamento_id) ON DELETE SET NULL,
+  FOREIGN KEY (fornecedor_id) REFERENCES supplier(id) ON DELETE SET NULL
+);
 
--- Insert Items for Order
-INSERT INTO purchase_order_item (ordem_id, codigo_item, descricao, quantidade, preco_unitario, iva_aplicado, iva_percentagem, status) VALUES
-(1, 'FIL-001', 'Filtro de Óleo', 12, 150.00, true, 16, 'PENDENTE'),
-(1, 'FIL-002', 'Filtro de Ar', 8, 145.00, true, 16, 'PENDENTE'),
-(1, 'SPARK-01', 'Velas de Ignição', 24, 50.00, true, 16, 'PENDENTE');
+-- Items da Ordem de Compra
+CREATE TABLE purchase_order_item (
+  id SERIAL PRIMARY KEY,
+  ordem_id INT NOT NULL,
+  codigo_item VARCHAR(50),
+  descricao VARCHAR(255) NOT NULL,
+  quantidade INT NOT NULL,
+  quantidade_recebida INT DEFAULT 0,
+  preco_unitario DECIMAL(10,2) NOT NULL,
+  total_linha DECIMAL(12,2),
+  iva_aplicado BOOLEAN DEFAULT false,
+  iva_percentagem DECIMAL(5,2),
+  cotacao_id INT,
+  cotacao_item_id INT,
+  status VARCHAR(50) DEFAULT 'PENDENTE',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (ordem_id) REFERENCES purchase_order(id) ON DELETE CASCADE
+);
 
--- Insert Quotations (3 mandatory)
-INSERT INTO procurement_quotation (ordem_id, fornecedor_id, moeda, prazo_entrega_dias, condicoes_pagamento, valor_total, status) VALUES
-(1, 1, 'MZN', 2, '30 Net', 4825.00, 'VALIDADA'),
-(1, 2, 'MZN', 3, '15 Net', 4650.00, 'VALIDADA'),
-(1, 3, 'MZN', 1, '7 Net', 5100.00, 'VALIDADA');
+-- Cotações (Quotations)
+CREATE TABLE procurement_quotation (
+  id SERIAL PRIMARY KEY,
+  ordem_id INT NOT NULL,
+  fornecedor_id INT NOT NULL,
+  moeda VARCHAR(3) DEFAULT 'MZN',
+  prazo_entrega_dias INT,
+  condicoes_pagamento VARCHAR(100),
+  observacoes TEXT,
+  file_url VARCHAR(500),
+  file_name VARCHAR(255),
+  file_size INT,
+  file_mime_type VARCHAR(50),
+  file_uploaded_at TIMESTAMP,
+  file_uploaded_by INT,
+  status VARCHAR(50) DEFAULT 'PENDENTE',
+  valor_total DECIMAL(12,2),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (ordem_id) REFERENCES purchase_order(id) ON DELETE CASCADE,
+  FOREIGN KEY (fornecedor_id) REFERENCES supplier(id) ON DELETE CASCADE
+);
 
--- Insert Quotation Items
-INSERT INTO procurement_quotation_item (cotacao_id, ordem_item_id, descricao, quantidade, preco_unitario, iva_aplicado, iva_percentagem) VALUES
--- Quotation 1 (Moz Auto Peças)
-(1, 1, 'Filtro de Óleo (marca A)', 12, 150.00, true, 16),
-(1, 2, 'Filtro de Ar (marca A)', 8, 145.00, true, 16),
-(1, 3, 'Velas de Ignição (kit)', 24, 50.00, true, 16),
+-- Items da Cotação
+CREATE TABLE procurement_quotation_item (
+  id SERIAL PRIMARY KEY,
+  cotacao_id INT NOT NULL,
+  ordem_item_id INT,
+  descricao VARCHAR(255),
+  quantidade INT,
+  preco_unitario DECIMAL(10,2),
+  total_linha DECIMAL(12,2),
+  iva_aplicado BOOLEAN DEFAULT false,
+  iva_percentagem DECIMAL(5,2),
+  selecionado BOOLEAN DEFAULT false,
+  file_url VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (cotacao_id) REFERENCES procurement_quotation(id) ON DELETE CASCADE,
+  FOREIGN KEY (ordem_item_id) REFERENCES purchase_order_item(id) ON DELETE SET NULL
+);
 
--- Quotation 2 (Pneus & Suspensão) - MAIS BARATO
-(2, 1, 'Filtro de Óleo (marca B)', 12, 145.00, true, 16),
-(2, 2, 'Filtro de Ar (marca B)', 8, 140.00, true, 16),
-(2, 3, 'Velas de Ignição (kit premium)', 24, 52.50, true, 16),
+-- Pagamentos
+CREATE TABLE procurement_payment (
+  id SERIAL PRIMARY KEY,
+  ordem_id INT NOT NULL,
+  fornecedor_id INT NOT NULL,
+  referencia_fatura VARCHAR(50),
+  valor DECIMAL(12,2),
+  data_pagamento DATE,
+  metodo_pagamento VARCHAR(50),
+  status VARCHAR(50) DEFAULT 'PENDENTE',
+  observacoes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (ordem_id) REFERENCES purchase_order(id) ON DELETE CASCADE,
+  FOREIGN KEY (fornecedor_id) REFERENCES supplier(id) ON DELETE CASCADE
+);
 
--- Quotation 3 (Combustíveis Premium) - DELIVERY RÁPIDO
-(3, 1, 'Filtro de Óleo (marca C premium)', 12, 160.00, true, 16),
-(3, 2, 'Filtro de Ar (marca C premium)', 8, 155.00, true, 16),
-(3, 3, 'Velas de Ignição (kit premium plus)', 24, 55.00, true, 16);
+-- Armazém: Artigos/Produtos
+CREATE TABLE warehouse_item (
+  id SERIAL PRIMARY KEY,
+  codigo VARCHAR(50) UNIQUE NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  descricao TEXT,
+  categoria VARCHAR(100),
+  quantidade_atual INT DEFAULT 0,
+  quantidade_minima INT,
+  quantidade_maxima INT,
+  preco_unitario DECIMAL(10,2),
+  unidade_medida VARCHAR(20),
+  localizacao_armazem VARCHAR(100),
+  ativo BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- Insert Purchase Order (AGUARDANDO_COTACOES)
-INSERT INTO purchase_order (numero, departamento_id, status, data_entrega_esperada, valor_total) VALUES
-('PO-2026-0002', 2, 'AGUARDANDO_COTACOES', '2026-06-20', 0);
+-- Transações de Armazém
+CREATE TABLE warehouse_transaction (
+  id SERIAL PRIMARY KEY,
+  artigo_id INT NOT NULL,
+  tipo_movimento VARCHAR(50),
+  quantidade INT,
+  data_movimento TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  referencia_documento VARCHAR(100),
+  usuario_id INT,
+  observacoes TEXT,
+  FOREIGN KEY (artigo_id) REFERENCES warehouse_item(id) ON DELETE CASCADE
+);
 
--- Insert Items for Order 2
-INSERT INTO purchase_order_item (ordem_id, codigo_item, descricao, quantidade, preco_unitario, iva_aplicado, iva_percentagem) VALUES
-(2, 'CORREIA-001', 'Correia de Distribuição', 5, 450.00, true, 16),
-(2, 'BATERIA-12V', 'Bateria 12V 100Ah', 3, 800.00, true, 16);
+-- Alertas de Armazém
+CREATE TABLE warehouse_alert (
+  id SERIAL PRIMARY KEY,
+  artigo_id INT NOT NULL,
+  tipo_alerta VARCHAR(50),
+  status VARCHAR(50) DEFAULT 'ATIVO',
+  data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  data_resolucao TIMESTAMP,
+  FOREIGN KEY (artigo_id) REFERENCES warehouse_item(id) ON DELETE CASCADE
+);
 
--- Insert Purchase Order (APROVADA_CONTABILIDADE)
-INSERT INTO purchase_order (numero, departamento_id, status, data_entrega_esperada, fornecedor_id, valor_total) VALUES
-('PO-2026-0003', 3, 'APROVADA_CONTABILIDADE', '2026-06-10', 2, 2500.00);
+-- =====================================================
+-- ÍNDICES
+-- =====================================================
 
--- Insert Items for Order 3 (already received)
-INSERT INTO purchase_order_item (ordem_id, codigo_item, descricao, quantidade, quantidade_recebida, preco_unitario, iva_aplicado, iva_percentagem, status) VALUES
-(3, 'PASTILHA-FREIO', 'Pastilhas de Freio', 20, 20, 120.00, true, 16, 'RECEBIDA');
+CREATE INDEX idx_order_status ON purchase_order(status);
+CREATE INDEX idx_order_departamento ON purchase_order(departamento_id);
+CREATE INDEX idx_quotation_ordem ON procurement_quotation(ordem_id);
+CREATE INDEX idx_quotation_status ON procurement_quotation(status);
+CREATE INDEX idx_quotation_item_selecionado ON procurement_quotation_item(selecionado);
+CREATE INDEX idx_warehouse_codigo ON warehouse_item(codigo);
 
--- Insert 1 Quotation for Order 3 (just for reference)
-INSERT INTO procurement_quotation (ordem_id, fornecedor_id, moeda, prazo_entrega_dias, condicoes_pagamento, valor_total, status) VALUES
-(3, 2, 'MZN', 2, '30 Net', 2500.00, 'SELECIONADA');
+-- =====================================================
+-- TRIGGERS: AUTO-UPDATE TIMESTAMP
+-- =====================================================
 
--- Insert Items for Quotation 4
-INSERT INTO procurement_quotation_item (cotacao_id, ordem_item_id, descricao, quantidade, preco_unitario, iva_aplicado, iva_percentagem, selecionado) VALUES
-(4, 6, 'Pastilhas de Freio', 20, 120.00, true, 16, true);
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = CURRENT_TIMESTAMP;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
 
--- Insert some warehouse transactions
-INSERT INTO warehouse_transaction (artigo_id, tipo_movimento, quantidade, referencia_documento, usuario_id, observacoes) VALUES
-(1, 'ENTRADA', 50, 'PO-2026-0001', 1, 'Recebimento inicial'),
-(2, 'ENTRADA', 40, 'PO-2026-0001', 1, 'Recebimento inicial'),
-(1, 'SAIDA', 10, 'REQ-INT-001', 1, 'Uso em manutenção veículo A'),
-(3, 'ENTRADA', 100, 'PO-2025-0890', 1, 'Stock anterior');
+CREATE TRIGGER update_departamento_updated_at
+BEFORE UPDATE ON departamento
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();
 
--- Insert some warehouse alerts
-INSERT INTO warehouse_alert (artigo_id, tipo_alerta, status) VALUES
-(1, 'STOCK_CRITICO', 'ATIVO'),
-(7, 'REABASTECIMENTO_NECESSARIO', 'ATIVO');
+CREATE TRIGGER update_purchase_order_updated_at
+BEFORE UPDATE ON purchase_order
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();
 
--- Verify data inserted
-SELECT COUNT(*) as total_suppliers FROM supplier;
-SELECT COUNT(*) as total_orders FROM purchase_order;
-SELECT COUNT(*) as total_quotations FROM procurement_quotation;
-SELECT COUNT(*) as total_warehouse_items FROM warehouse_item;
+CREATE TRIGGER update_procurement_quotation_updated_at
+BEFORE UPDATE ON procurement_quotation
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_warehouse_item_updated_at
+BEFORE UPDATE ON warehouse_item
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();
+
+-- =====================================================
+-- SEED: DEPARTAMENTOS (inserir antes de purchase_order)
+-- =====================================================
+
+INSERT INTO departamento (departamento_id, nome, descricao) VALUES
+  (1, 'Oficina', 'Departamento de oficina e manutenção'),
+  (2, 'Tecnologias de Informação', 'Departamento de TI e sistemas'),
+  (3, 'Recursos Humanos', 'Gestão de pessoas e recrutamento'),
+  (4, 'Financeiro', 'Contabilidade, pagamentos e orçamentos'),
+  (5, 'Operações', 'Logística e operações gerais'),
+  (6, 'Administração', 'Serviços administrativos e secretariado');
+
+-- Garante que a sequência começa após os IDs inseridos manualmente
+SELECT setval('departamento_departamento_id_seq', (SELECT MAX(departamento_id) FROM departamento));
